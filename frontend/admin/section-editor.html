@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Section Editor · Admin</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="/css/main.css">
+</head>
+<body class="bg-gray-950 text-white min-h-screen font-sans">
+
+<div class="admin-main">
+  <div class="flex items-center gap-3 mb-6 flex-wrap">
+    <a href="/admin/dashboard.html" class="text-gray-400 hover:text-white transition-colors text-sm">← Admin Panel</a>
+    <h1 id="page-title" class="text-2xl font-bold">Edit section</h1>
+  </div>
+
+  <div class="max-w-2xl space-y-6">
+
+    <!-- Section meta -->
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5 space-y-4">
+      <h2 class="font-medium">Section settings</h2>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="col-span-2 sm:col-span-1"><label class="label">Title *</label><input id="sec-title" type="text" class="field"></div>
+        <div class="col-span-2 sm:col-span-1"><label class="label">Icon (emoji)</label><input id="sec-icon" type="text" maxlength="4" class="field"></div>
+        <div class="col-span-2"><label class="label">Subtitle</label><input id="sec-subtitle" type="text" class="field" placeholder="Shown below the section title"></div>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="text-sm text-gray-300">Visible on portfolio</span>
+        <button id="toggle-vis" onclick="toggleVisible()"
+          class="relative w-11 h-6 rounded-full transition-colors bg-gray-700 flex-shrink-0">
+          <span id="toggle-dot" class="absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform"></span>
+        </button>
+      </div>
+      <button onclick="saveMeta()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-sm font-medium transition-colors">Save settings</button>
+    </div>
+
+    <!-- Dynamic content area -->
+    <div id="content-area"></div>
+  </div>
+</div>
+
+<script src="/js/api.js?v=3"></script>
+<script src="/js/admin-shell.js?v=3"></script>
+<script>
+buildAdminShell('dashboard');
+
+let section = null, isVisible = true;
+
+function setToggle(val) {
+  isVisible = !!val;
+  document.getElementById('toggle-vis').className =
+    `relative w-11 h-6 rounded-full transition-colors flex-shrink-0 ${isVisible?'bg-indigo-600':'bg-gray-700'}`;
+  document.getElementById('toggle-dot').style.transform = isVisible ? 'translateX(20px)' : '';
+}
+function toggleVisible() { setToggle(!isVisible); }
+
+async function saveMeta() {
+  const title = document.getElementById('sec-title').value.trim();
+  if (!title) { toast('Title required','error'); return; }
+  try {
+    await api(`/admin/sections/${section.id}`, { method:'PUT', body: JSON.stringify({
+      title, icon: document.getElementById('sec-icon').value.trim()||section.icon,
+      subtitle: document.getElementById('sec-subtitle').value.trim(), is_visible: isVisible?1:0
+    })});
+    toast('Saved ✓');
+  } catch(e) { toast(e.message,'error'); }
+}
+
+/* ── Contact editor ─────────────────────────────────────────────────────────── */
+function renderContactEditor(items) {
+  const TYPES = ['email','phone','linkedin','github','twitter','website','instagram','custom'];
+  const ICON_MAP = {email:'✉️',phone:'📞',linkedin:'💼',github:'🐙',twitter:'🐦',website:'🌐',instagram:'📸',custom:'🔗'};
+  const rows = items.map(item => `
+    <div class="bg-gray-800 rounded-xl p-4 space-y-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="label">Type</label>
+          <select id="ct-type-${item.id}" onchange="syncIcon(${item.id})" class="field">
+            ${TYPES.map(t=>`<option value="${t}" ${item.type===t?'selected':''}>${t}</option>`).join('')}
+          </select>
+        </div>
+        <div><label class="label">Icon</label><input id="ct-icon-${item.id}" type="text" value="${escHtml(item.icon||ICON_MAP[item.type]||'')}" class="field"></div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div><label class="label">Label</label><input id="ct-label-${item.id}" type="text" value="${escHtml(item.label)}" placeholder="e.g. Email" class="field"></div>
+        <div><label class="label">Value / URL</label><input id="ct-value-${item.id}" type="text" value="${escHtml(item.value)}" placeholder="e.g. you@email.com" class="field"></div>
+      </div>
+      <div class="flex justify-between flex-wrap gap-2">
+        <button onclick="saveContactItem(${item.id})" class="px-4 py-1.5 text-xs bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition-colors">Save</button>
+        <button onclick="deleteContactItem(${item.id})" class="px-4 py-1.5 text-xs border border-gray-600 hover:border-red-500/50 text-gray-400 hover:text-red-400 rounded-lg transition-all">Remove</button>
+      </div>
+    </div>`).join('');
+
+  document.getElementById('content-area').innerHTML = `
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5">
+      <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+        <h2 class="font-medium">Contact items</h2>
+        <button onclick="addContactItem()" class="px-3 py-1.5 border border-indigo-500/50 text-indigo-400 hover:bg-indigo-500/10 rounded-xl text-xs transition-all">+ Add contact</button>
+      </div>
+      <div id="contact-items" class="space-y-4">${rows||'<p class="text-gray-500 text-sm">No items yet. Click "+ Add contact".</p>'}</div>
+    </div>`;
+}
+
+const ICON_MAP = {email:'✉️',phone:'📞',linkedin:'💼',github:'🐙',twitter:'🐦',website:'🌐',instagram:'📸',custom:'🔗'};
+function syncIcon(id) {
+  const t = document.getElementById(`ct-type-${id}`).value;
+  document.getElementById(`ct-icon-${id}`).value = ICON_MAP[t]||'🔗';
+}
+
+async function addContactItem() {
+  try { await api(`/admin/sections/${section.id}/contact`,{method:'POST',body:JSON.stringify({type:'email',label:'Email',value:'',icon:'✉️'})}); reloadContent(); }
+  catch(e) { toast(e.message,'error'); }
+}
+async function saveContactItem(id) {
+  try {
+    await api(`/admin/contact/${id}`,{method:'PUT',body:JSON.stringify({
+      type:document.getElementById(`ct-type-${id}`).value,
+      label:document.getElementById(`ct-label-${id}`).value.trim(),
+      value:document.getElementById(`ct-value-${id}`).value.trim(),
+      icon:document.getElementById(`ct-icon-${id}`).value.trim(),
+    })});
+    toast('Saved ✓');
+  } catch(e) { toast(e.message,'error'); }
+}
+async function deleteContactItem(id) {
+  if (!confirm('Remove this item?')) return;
+  try { await api(`/admin/contact/${id}`,{method:'DELETE'}); reloadContent(); } catch(e) { toast(e.message,'error'); }
+}
+
+/* ── Cards editor ───────────────────────────────────────────────────────────── */
+function renderCardsEditor(cards) {
+  const label = section.type.charAt(0).toUpperCase() + section.type.slice(1);
+  const rows = cards.map(c => `
+    <div class="bg-gray-800 rounded-xl p-4 space-y-3">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div><label class="label">Title *</label><input id="cc-title-${c.id}" type="text" value="${escHtml(c.title)}" class="field" placeholder="e.g. Best AI Project Award"></div>
+        <div><label class="label">Subtitle / Date</label><input id="cc-sub-${c.id}" type="text" value="${escHtml(c.subtitle||'')}" class="field" placeholder="e.g. Google, 2024"></div>
+      </div>
+      <div><label class="label">Description</label><textarea id="cc-desc-${c.id}" rows="2" class="field resize-none">${escHtml(c.description||'')}</textarea></div>
+      <div><label class="label">Tags (comma separated)</label><input id="cc-tags-${c.id}" type="text" value="${(c.tags||[]).join(', ')}" class="field" placeholder="e.g. Python, AI, Hackathon"></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div><label class="label">Link URL (optional)</label><input id="cc-link-${c.id}" type="url" value="${escHtml(c.link_url||'')}" class="field" placeholder="https://…"></div>
+        <div><label class="label">Link label</label><input id="cc-linklabel-${c.id}" type="text" value="${escHtml(c.link_label||'')}" class="field" placeholder="View →"></div>
+      </div>
+      <div class="flex justify-between flex-wrap gap-2">
+        <button onclick="saveCard(${c.id})" class="px-4 py-1.5 text-xs bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition-colors">Save</button>
+        <button onclick="deleteCard(${c.id})" class="px-4 py-1.5 text-xs border border-gray-600 hover:border-red-500/50 text-gray-400 hover:text-red-400 rounded-lg transition-all">Remove</button>
+      </div>
+    </div>`).join('');
+
+  document.getElementById('content-area').innerHTML = `
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5">
+      <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+        <h2 class="font-medium">${label} items</h2>
+        <button onclick="addCard()" class="px-3 py-1.5 border border-indigo-500/50 text-indigo-400 hover:bg-indigo-500/10 rounded-xl text-xs transition-all">+ Add item</button>
+      </div>
+      <div id="cards-list" class="space-y-4">${rows||`<p class="text-gray-500 text-sm">No items yet. Click "+ Add item".</p>`}</div>
+    </div>`;
+}
+
+async function addCard() {
+  try { await api(`/admin/sections/${section.id}/cards`,{method:'POST',body:JSON.stringify({title:'New item'})}); reloadContent(); }
+  catch(e) { toast(e.message,'error'); }
+}
+async function saveCard(id) {
+  const tags = document.getElementById(`cc-tags-${id}`).value.split(',').map(t=>t.trim()).filter(Boolean);
+  try {
+    await api(`/admin/cards/${id}`,{method:'PUT',body:JSON.stringify({
+      title:document.getElementById(`cc-title-${id}`).value.trim(),
+      subtitle:document.getElementById(`cc-sub-${id}`).value.trim(),
+      description:document.getElementById(`cc-desc-${id}`).value.trim(),
+      tags, link_url:document.getElementById(`cc-link-${id}`).value.trim(),
+      link_label:document.getElementById(`cc-linklabel-${id}`).value.trim(),
+    })});
+    toast('Saved ✓');
+  } catch(e) { toast(e.message,'error'); }
+}
+async function deleteCard(id) {
+  if (!confirm('Remove this item?')) return;
+  try { await api(`/admin/cards/${id}`,{method:'DELETE'}); reloadContent(); } catch(e) { toast(e.message,'error'); }
+}
+
+/* ── Shared ─────────────────────────────────────────────────────────────────── */
+async function reloadContent() {
+  if (section.type === 'contact') {
+    const items = await api(`/admin/sections/${section.id}/contact`);
+    renderContactEditor(items);
+  } else {
+    const cards = await api(`/admin/sections/${section.id}/cards`);
+    renderCardsEditor(cards);
+  }
+}
+
+async function init() {
+  await requireAuth();
+  const id = urlParam('id');
+  if (!id) { window.location.href='/admin/dashboard.html'; return; }
+  try {
+    const sections = await api('/admin/sections');
+    section = sections.find(s => s.id == id);
+    if (!section) { window.location.href='/admin/dashboard.html'; return; }
+
+    document.getElementById('page-title').textContent = `Edit: ${section.title}`;
+    document.getElementById('sec-title').value   = section.title;
+    document.getElementById('sec-icon').value    = section.icon;
+    document.getElementById('sec-subtitle').value= section.subtitle||'';
+    setToggle(section.is_visible);
+    await reloadContent();
+  } catch(e) { toast(e.message,'error'); }
+}
+
+init();
+</script>
+</body>
+</html>

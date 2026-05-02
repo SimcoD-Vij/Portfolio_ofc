@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="theme-color" content="#030712">
+<title>Case Study · Blog</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="/css/blog.css">
+</head>
+<body class="bg-gray-950 text-white min-h-screen font-sans">
+
+<!-- Reading progress bar -->
+<div id="progress-bar" style="width:0%"></div>
+
+<!-- Nav -->
+<nav class="blog-nav">
+  <div class="blog-nav-inner">
+    <div class="flex items-center gap-3 min-w-0">
+      <a href="/index.html" class="text-gray-400 hover:text-white transition-colors whitespace-nowrap flex items-center gap-1" style="font-size:var(--text-sm)">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+        All posts
+      </a>
+      <span class="text-gray-700 hidden sm:block">|</span>
+      <a href="/index.html" class="font-semibold hover:text-indigo-400 transition-colors hidden sm:block truncate" style="font-size:var(--text-base)">blog<span class="text-indigo-400">.</span></a>
+    </div>
+    <div id="nav-actions" class="flex gap-2 flex-shrink-0"></div>
+  </div>
+</nav>
+
+<!-- Loading skeleton -->
+<div id="loading" style="width:var(--container);margin-inline:auto;padding:clamp(2rem,5vw,4rem) clamp(.75rem,4vw,1.5rem)">
+  <div class="space-y-3 animate-pulse">
+    <div class="h-3 bg-gray-800 rounded w-20"></div>
+    <div class="h-8 bg-gray-800 rounded w-3/4"></div>
+    <div class="h-4 bg-gray-800 rounded w-1/3"></div>
+    <div class="h-4 bg-gray-800 rounded-full w-24 mt-2"></div>
+  </div>
+</div>
+
+<!-- Error state -->
+<div id="error-state" class="hidden" style="width:var(--container);margin-inline:auto;padding:clamp(3rem,8vw,6rem) clamp(.75rem,4vw,1.5rem);text-align:center">
+  <p style="font-size:2.5rem;margin-bottom:1rem">📭</p>
+  <p class="text-gray-400 mb-3" style="font-size:var(--text-base)">This case study doesn't exist or isn't published yet.</p>
+  <a href="/index.html" class="text-indigo-400 hover:underline" style="font-size:var(--text-sm)">← Back to all posts</a>
+</div>
+
+<!-- Main: article + TOC -->
+<div id="main-content" class="article-wrap hidden">
+
+  <!-- Article -->
+  <article class="article-body">
+
+    <!-- Post header -->
+    <header id="post-header" class="mb-10"></header>
+
+    <!-- Mobile TOC accordion (shown below md) -->
+    <details class="mobile-toc mb-8" id="mobile-toc-details">
+      <summary>
+        <span style="font-size:var(--text-sm)">📋 On this page</span>
+        <svg class="w-4 h-4 transition-transform" id="toc-chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+        </svg>
+      </summary>
+      <nav class="mobile-toc-body" id="mobile-toc"></nav>
+    </details>
+
+    <!-- Post body -->
+    <div id="post-body" class="prose"></div>
+
+    <!-- Footer -->
+    <footer class="mt-14 pt-8 border-t border-gray-800 flex items-center justify-between flex-wrap gap-4">
+      <a href="/index.html" class="text-indigo-400 hover:text-indigo-300 transition-colors" style="font-size:var(--text-sm)">← Back to all posts</a>
+      <a href="http://localhost:3000" class="text-gray-500 hover:text-white transition-colors" style="font-size:var(--text-sm)">View portfolio →</a>
+    </footer>
+  </article>
+
+  <!-- Desktop TOC sidebar -->
+  <aside class="article-aside" aria-label="Table of contents">
+    <p class="text-gray-500 uppercase tracking-wider mb-3" style="font-size:var(--text-xs);font-weight:500">On this page</p>
+    <nav id="desktop-toc" class="space-y-0.5"></nav>
+  </aside>
+</div>
+
+<script src="/js/blog.js"></script>
+<script>
+const SECTION_DEFS = [
+  { key:'problem',    label:'The Problem',         icon:'🔍' },
+  { key:'approach',   label:'Approach',             icon:'🎯' },
+  { key:'tech_detail',label:'Tech Stack Deep Dive', icon:'🛠' },
+  { key:'challenges', label:'Challenges',           icon:'⚡' },
+  { key:'mistakes',   label:'Mistakes & Fixes',     icon:'🔧' },
+  { key:'result',     label:'Final Result',         icon:'✅' },
+  { key:'learnings',  label:'Key Learnings',        icon:'💡' },
+];
+
+function badgeClass(domain) {
+  const m = {AI:'badge-ai',Web:'badge-web',IoT:'badge-iot',Electronics:'badge-electronics',Mobile:'badge-mobile',DevOps:'badge-devops'};
+  return m[domain]||'badge-default';
+}
+
+function buildTOC(headings) {
+  const links = headings.map(h =>
+    `<a href="#${h.id}" class="toc-link" data-id="${h.id}" onclick="closeMobileTOC()">${h.label}</a>`
+  ).join('');
+  document.getElementById('desktop-toc').innerHTML = links;
+  document.getElementById('mobile-toc').innerHTML  = links.replace(/toc-link/g,'toc-link block');
+}
+
+function closeMobileTOC() {
+  document.getElementById('mobile-toc-details').removeAttribute('open');
+}
+
+// Rotate chevron on details open/close
+document.getElementById('mobile-toc-details')?.addEventListener('toggle', function() {
+  const c = document.getElementById('toc-chevron');
+  c.style.transform = this.open ? 'rotate(180deg)' : '';
+});
+
+function trackScroll() {
+  const doc = document.documentElement;
+  const pct = doc.scrollTop / (doc.scrollHeight - doc.clientHeight) * 100;
+  document.getElementById('progress-bar').style.width = `${Math.min(100, pct)}%`;
+
+  let current = '';
+  document.querySelectorAll('[data-section]').forEach(el => {
+    if (el.getBoundingClientRect().top < 120) current = el.dataset.section;
+  });
+  document.querySelectorAll('.toc-link').forEach(l =>
+    l.classList.toggle('active', l.dataset.id === current)
+  );
+}
+window.addEventListener('scroll', trackScroll, { passive:true });
+
+async function init() {
+  const slug = urlParam('slug');
+  if (!slug) { showError(); return; }
+
+  try {
+    const b = await apiBlog(`/blog/${slug}`);
+    document.title = `${b.title} · Case Study`;
+
+    // Nav buttons
+    const acts = [];
+    if (b.demo_link)   acts.push(`<a href="${escHtml(b.demo_link)}" target="_blank" rel="noopener" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 rounded-xl font-medium transition-colors whitespace-nowrap" style="font-size:var(--text-xs)">Live demo →</a>`);
+    if (b.github_link) acts.push(`<a href="${escHtml(b.github_link)}" target="_blank" rel="noopener" class="px-3 py-1.5 border border-gray-700 hover:border-gray-500 text-gray-400 hover:text-white rounded-xl transition-all whitespace-nowrap" style="font-size:var(--text-xs)">GitHub →</a>`);
+    document.getElementById('nav-actions').innerHTML = acts.join('');
+
+    // Tech tags
+    const tech = (b.tech_stack||[]).map(t =>
+      `<span class="bg-gray-800 border border-gray-700 text-gray-300 px-3 py-1 rounded-full" style="font-size:var(--text-sm)">${escHtml(t)}</span>`
+    ).join('');
+
+    const allText = SECTION_DEFS.map(s=>b[s.key]||'').concat((b.sections||[]).map(s=>s.content||'')).join(' ');
+    const mins = readingTime(allText);
+
+    // Header
+    document.getElementById('post-header').innerHTML = `
+      <div class="flex items-center gap-3 mb-4 flex-wrap">
+        <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-medium ${badgeClass(b.domain)}">${escHtml(b.domain)}</span>
+        <span class="text-gray-500" style="font-size:var(--text-xs)">${formatDate(b.created_at)}</span>
+        <span class="text-gray-500" style="font-size:var(--text-xs)">· ${mins} min read</span>
+      </div>
+      <h1 class="font-bold text-white leading-tight mb-6" style="font-size:var(--text-4xl)">${escHtml(b.title)}</h1>
+      ${tech ? `<div class="flex flex-wrap gap-2 mb-8">${tech}</div>` : ''}
+      ${b.demo_link||b.github_link ? `
+        <div class="flex gap-3 flex-wrap mb-8">
+          ${b.demo_link ? `<a href="${escHtml(b.demo_link)}" target="_blank" rel="noopener" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 rounded-xl font-medium transition-colors" style="font-size:var(--text-sm)">View live demo →</a>`:''}
+          ${b.github_link ? `<a href="${escHtml(b.github_link)}" target="_blank" rel="noopener" class="px-5 py-2.5 border border-gray-700 hover:border-gray-500 text-gray-300 hover:text-white rounded-xl transition-all" style="font-size:var(--text-sm)">GitHub →</a>`:''}
+        </div>` : ''}
+      <hr class="border-gray-800">`;
+
+    // Body
+    let bodyHtml = '';
+    const tocHeadings = [];
+
+    SECTION_DEFS.forEach(s => {
+      if (!b[s.key]?.trim()) return;
+      const id = `sec-${s.key}`;
+      tocHeadings.push({ id, label:`${s.icon} ${s.label}` });
+      bodyHtml += `
+        <section id="${id}" data-section="${id}" class="mt-12">
+          <h2>${s.icon} ${s.label}</h2>
+          <p>${renderContent(b[s.key])}</p>
+        </section>`;
+    });
+
+    (b.sections||[]).forEach((s,i) => {
+      if (!s.content?.trim()) return;
+      const id = `sec-custom-${i}`;
+      tocHeadings.push({ id, label: s.label });
+      bodyHtml += `
+        <section id="${id}" data-section="${id}" class="mt-12">
+          <h2>${escHtml(s.label)}</h2>
+          <p>${renderContent(s.content)}</p>
+        </section>`;
+    });
+
+    document.getElementById('post-body').innerHTML = bodyHtml;
+    buildTOC(tocHeadings);
+
+    // Show if no headings, hide mobile TOC
+    if (!tocHeadings.length) {
+      document.getElementById('mobile-toc-details').style.display = 'none';
+    }
+
+    document.getElementById('loading').classList.add('hidden');
+    document.getElementById('main-content').classList.remove('hidden');
+
+  } catch(e) {
+    console.error(e);
+    showError();
+  }
+}
+
+function showError() {
+  document.getElementById('loading').classList.add('hidden');
+  document.getElementById('error-state').classList.remove('hidden');
+}
+
+init();
+</script>
+</body>
+</html>

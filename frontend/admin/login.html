@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Admin Login</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-950 text-white min-h-screen font-sans flex items-center justify-center">
+<div class="w-full max-w-sm px-6">
+  <div class="text-center mb-10">
+    <a href="/" class="text-xl font-semibold">portfolio<span class="text-indigo-400">.</span></a>
+    <p class="text-gray-500 text-sm mt-1">Admin only</p>
+  </div>
+  <div class="bg-gray-900 border border-gray-800 rounded-2xl p-8">
+    <h1 class="text-lg font-semibold mb-6">Sign in</h1>
+    <div id="err" class="hidden mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-sm"></div>
+    <div class="space-y-4">
+      <div>
+        <label class="block text-xs text-gray-400 mb-1.5">Username</label>
+        <input id="u" type="text" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" placeholder="admin">
+      </div>
+      <div>
+        <label class="block text-xs text-gray-400 mb-1.5">Password</label>
+        <input id="p" type="password" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" placeholder="••••••••">
+      </div>
+      <button id="btn" onclick="doLogin()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 rounded-xl text-sm transition-colors">Sign in</button>
+    </div>
+  </div>
+  <p class="text-center mt-4 text-xs text-gray-600">Default: admin / admin123</p>
+</div>
+<script src="/js/api.js?v=3"></script>
+<script>
+// Auto-redirect removed per user request to force login prompt every time
+// if (isLoggedIn()) window.location.href='/admin/dashboard.html';
+async function doLogin() {
+  const u=document.getElementById('u').value.trim(), p=document.getElementById('p').value;
+  const btn=document.getElementById('btn'), err=document.getElementById('err');
+  if (!u||!p) { showErr('Enter username and password'); return; }
+  btn.disabled=true; btn.textContent='Signing in…'; err.classList.add('hidden');
+  try {
+    const d = await api('/auth/login',{method:'POST',body:JSON.stringify({username:u,password:p})});
+    setToken(d.token); window.location.href='/admin/dashboard.html';
+  } catch { showErr('Invalid credentials'); btn.disabled=false; btn.textContent='Sign in'; }
+}
+function showErr(m) { const e=document.getElementById('err'); e.textContent=m; e.classList.remove('hidden'); }
+document.addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+</script>
+</body>
+</html>

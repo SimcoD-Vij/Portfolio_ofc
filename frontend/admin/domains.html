@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Manage Domains · Admin</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="/css/main.css">
+</head>
+<body class="bg-gray-950 text-white min-h-screen font-sans">
+
+<div class="admin-main">
+  <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
+    <div>
+      <h1 class="text-2xl font-bold">Project Domains</h1>
+      <p class="text-gray-400 text-sm mt-1">Manage categories for your projects (e.g. AI, IoT, Electronica)</p>
+    </div>
+  </div>
+
+  <div class="max-w-md space-y-6">
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5">
+      <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-4">Add new domain</h2>
+      <div class="flex gap-2">
+        <input id="new-domain" type="text" placeholder="e.g. Electronica" class="field flex-1">
+        <button onclick="addDomain()" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 rounded-xl text-sm font-medium transition-all">Add</button>
+      </div>
+    </div>
+
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden">
+      <div class="p-4 border-b border-gray-800 bg-gray-800/30">
+        <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-widest">Existing Domains</h2>
+      </div>
+      <div id="domain-list" class="divide-y divide-gray-800">
+        <div class="p-8 text-center text-gray-600 text-sm animate-pulse">Loading...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/js/api.js?v=4"></script>
+<script src="/js/admin-shell.js?v=4"></script>
+<script>
+buildAdminShell('domains');
+
+async function init() {
+  await requireAuth();
+  loadDomains();
+}
+
+async function loadDomains() {
+  const list = document.getElementById('domain-list');
+  try {
+    const domains = await api('/admin/domains');
+    if (!domains.length) {
+      list.innerHTML = `<div class="p-8 text-center text-gray-600 text-sm">No custom domains added yet.</div>`;
+      return;
+    }
+    list.innerHTML = domains.map(d => `
+      <div class="flex items-center justify-between p-4 hover:bg-white/5 transition-colors group">
+        <span class="font-medium text-sm text-gray-200">${escHtml(d.name)}</span>
+        <button onclick="deleteDomain(${d.id})" class="text-gray-600 hover:text-red-400 p-1.5 transition-colors opacity-0 group-hover:opacity-100">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+        </button>
+      </div>
+    `).join('');
+  } catch(e) { list.innerHTML = `<div class="p-4 text-red-500 text-xs">${e.message}</div>`; }
+}
+
+async function addDomain() {
+  const name = document.getElementById('new-domain').value.trim();
+  if (!name) return;
+  try {
+    await api('/admin/domains', { method:'POST', body:JSON.stringify({name}) });
+    document.getElementById('new-domain').value = '';
+    loadDomains();
+    toast('Domain added ✓');
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function deleteDomain(id) {
+  if (!confirm('Are you sure you want to delete this domain? Projects using it will still show the name, but it will be removed from the selection list.')) return;
+  try {
+    await api(`/admin/domains/${id}`, { method:'DELETE' });
+    loadDomains();
+    toast('Domain deleted');
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+init();
+</script>
+</body>
+</html>

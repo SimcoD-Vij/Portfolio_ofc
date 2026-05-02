@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Local Database & Data
+backend/data/
+portfolio.db
+portfolio.db-wal
+portfolio.db-shm
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# Uploads & Media
+backend/data/uploads/
+frontend/uploads/
+
+# IDE & OS Files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Docker
+.docker/

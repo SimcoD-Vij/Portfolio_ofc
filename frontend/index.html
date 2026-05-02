@@ -1,0 +1,219 @@
+<!-- V2.1 Cache Buster -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="theme-color" content="#030712">
+<title>Portfolio</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="/css/main.css">
+</head>
+<body class="bg-gray-950 text-white min-h-screen font-sans transition-all duration-500">
+
+<nav class="site-nav">
+  <div class="nav-inner">
+    <a href="/" id="nav-name" class="nav-logo text-white hover:text-indigo-400 transition-colors">portfolio<span class="text-indigo-400">.</span></a>
+    <div class="nav-links hidden md:flex" id="nav-links"></div>
+    <button class="hamburger md:hidden" id="hamburger" aria-label="Open menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+<div class="mobile-menu" id="mobile-menu"><div id="mobile-links"></div></div>
+
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-text">
+      <p class="text-indigo-400 font-medium mb-4 uppercase tracking-wider" style="font-size:var(--text-xs)">Developer Portfolio</p>
+      <h1 id="hero-name" class="hero-name text-white">Loading…</h1>
+      <p id="hero-tagline" class="hero-tagline text-indigo-300"></p>
+      <p id="hero-bio" class="hero-bio text-gray-400"></p>
+      <div id="hero-socials" class="hero-socials"></div>
+    </div>
+    <div id="hero-photo-wrap" class="hero-photo-wrap hidden">
+      <img id="hero-photo" src="" alt="Profile photo" class="hero-photo">
+    </div>
+  </div>
+</section>
+
+<div class="sections-wrap" id="sections-container"></div>
+
+<script src="/js/api.js?v=2"></script>
+<script src="/js/chatbot.js?v=2"></script>
+<script>
+const BLOG_BASE = 'http://localhost:3001';
+
+// Hamburger
+const hamburger = document.getElementById('hamburger');
+const mobileMenu = document.getElementById('mobile-menu');
+hamburger.addEventListener('click', () => {
+  const open = mobileMenu.classList.toggle('open');
+  hamburger.classList.toggle('open', open);
+  hamburger.setAttribute('aria-expanded', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+});
+mobileMenu.addEventListener('click', e => {
+  if (e.target.tagName === 'A') {
+    mobileMenu.classList.remove('open');
+    hamburger.classList.remove('open');
+    hamburger.setAttribute('aria-expanded', 'false');
+    document.body.style.overflow = '';
+  }
+});
+
+function renderProjects(sec) {
+  const items = sec.items || [];
+  const domains = ['All', ...new Set(items.map(p => p.domain))];
+  return `
+    <section id="sec-${sec.id}" class="scroll-mt">
+      <div class="section-header">
+        <p class="section-eyebrow text-indigo-400">${escHtml(sec.icon)} ${escHtml(sec.type)}</p>
+        <h2 class="section-title">${escHtml(sec.title)}</h2>
+        ${sec.subtitle ? `<p class="section-sub text-gray-400">${escHtml(sec.subtitle)}</p>` : ''}
+      </div>
+      ${domains.length > 2 ? `
+        <div class="domain-tabs" id="dtabs-${sec.id}">
+          ${domains.map(d => `<button onclick="filterProjects('${sec.id}','${escHtml(d)}')" data-domain="${escHtml(d)}"
+            class="domain-tab dtab-${sec.id} ${d==='All'?'border-indigo-500 bg-indigo-600 text-white':'border-gray-700 bg-gray-900 text-gray-400 hover:text-white hover:border-gray-500'}">${escHtml(d)}</button>`).join('')}
+        </div>` : ''}
+      <div id="pgrid-${sec.id}" class="cards-grid">
+        ${items.length ? items.map(p => projectCard(p)).join('') : '<p class="text-gray-500 text-center py-10" style="grid-column:1/-1">No projects published yet.</p>'}
+      </div>
+    </section>`;
+}
+
+function projectCard(p) {
+  const tech = (p.tech_stack||[]).slice(0,4).map(t =>
+    `<span style="font-size:var(--text-xs)" class="bg-gray-800 border border-gray-700 text-gray-400 px-2 py-0.5 rounded-full">${escHtml(t)}</span>`).join('');
+  const blogUrl = p.blog_url || `${BLOG_BASE}/post.html?slug=${p.slug}`;
+  return `
+    <div class="project-card bg-gray-900 border border-gray-800 rounded-2xl p-5 flex flex-col gap-4 hover:border-gray-600">
+      <div class="flex items-start justify-between gap-2">
+        <h3 class="font-semibold text-white leading-snug" style="font-size:var(--text-lg)">${escHtml(p.title)}</h3>
+        ${domainBadge(p.domain)}
+      </div>
+      <p class="text-gray-400 leading-relaxed flex-1" style="font-size:var(--text-sm)">${escHtml(p.short_desc||'')}</p>
+      <div class="flex flex-wrap gap-1.5">${tech}</div>
+      <div class="card-ctas pt-1">
+        ${p.demo_link?`<a href="${escHtml(p.demo_link)}" target="_blank" rel="noopener" class="px-3 py-2.5 bg-indigo-600 hover:bg-indigo-500 rounded-xl font-medium transition-colors" style="font-size:var(--text-xs)">View Demo</a>`:''}
+        <a href="${escHtml(blogUrl)}" target="_blank" rel="noopener" class="px-3 py-2.5 border border-gray-700 hover:border-indigo-500 hover:text-indigo-400 rounded-xl text-gray-400 transition-all" style="font-size:var(--text-xs)">Read Case Study ↗</a>
+      </div>
+    </div>`;
+}
+
+function filterProjects(secId, domain) {
+  document.querySelectorAll(`.dtab-${secId}`).forEach(b => {
+    b.className = `domain-tab dtab-${secId} ${b.dataset.domain===domain?'border-indigo-500 bg-indigo-600 text-white':'border-gray-700 bg-gray-900 text-gray-400 hover:text-white hover:border-gray-500'}`;
+  });
+  api(`/public/projects${domain!=='All'?`?domain=${encodeURIComponent(domain)}`:''}`).then(items => {
+    document.getElementById(`pgrid-${secId}`).innerHTML = items.length ? items.map(projectCard).join('') : '<p class="text-gray-500 text-center py-10" style="grid-column:1/-1">No projects in this domain.</p>';
+  });
+  const T = {AI:'ai',Web:'web',IoT:'iot',Electronics:'electronics',Mobile:'mobile-dom'};
+  document.body.dataset.theme = T[domain]||'';
+}
+
+function renderContact(sec) {
+  const cards = (sec.items||[]).map(item => {
+    const icon = item.icon||CONTACT_ICONS[item.type]||'🔗';
+    const href = item.type==='email'?`mailto:${item.value}`:item.value;
+    return `
+      <a href="${escHtml(href)}" target="_blank" rel="noopener"
+        class="section-card flex items-center gap-4 bg-gray-900 border border-gray-800 rounded-2xl p-4 hover:border-gray-600 transition-all group">
+        <div class="w-11 h-11 rounded-xl bg-gray-800 flex items-center justify-center text-xl flex-shrink-0">${icon}</div>
+        <div class="flex-1 min-w-0">
+          <p class="text-gray-500 mb-0.5" style="font-size:var(--text-xs)">${escHtml(item.label)}</p>
+          <p class="text-white font-medium truncate group-hover:text-indigo-400 transition-colors" style="font-size:var(--text-sm)">${escHtml(item.value)}</p>
+        </div>
+        <svg class="w-4 h-4 text-gray-600 group-hover:text-indigo-400 flex-shrink-0 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+      </a>`;
+  }).join('');
+  return `
+    <section id="sec-${sec.id}" class="scroll-mt">
+      <div class="section-header">
+        <p class="section-eyebrow text-indigo-400">${escHtml(sec.icon)} Contact</p>
+        <h2 class="section-title">${escHtml(sec.title)}</h2>
+        ${sec.subtitle?`<p class="section-sub text-gray-400">${escHtml(sec.subtitle)}</p>`:''}
+      </div>
+      <div class="contact-grid">${cards||'<p class="text-gray-500">No contact details yet.</p>'}</div>
+    </section>`;
+}
+
+function renderCards(sec) {
+  const ICONS = {achievements:'🏆',experience:'💼',skills:'⚡',education:'🎓',custom:'📌'};
+  const icon = ICONS[sec.type]||sec.icon||'📌';
+  const cards = (sec.items||[]).map(item => {
+    const tags = (item.tags||[]).map(t=>`<span style="font-size:var(--text-xs)" class="bg-gray-800 border border-gray-700 text-gray-400 px-2 py-0.5 rounded-full">${escHtml(t)}</span>`).join('');
+    const link = item.link_url?`<a href="${escHtml(item.link_url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-indigo-400 hover:text-indigo-300 transition-colors mt-2" style="font-size:var(--text-xs)">${escHtml(item.link_label||'View →')}</a>`:'';
+    return `
+      <div class="section-card bg-gray-900 border border-gray-800 rounded-2xl p-5 hover:border-gray-600 flex flex-col gap-3">
+        ${item.image_url?`<img src="${escHtml(item.image_url)}" alt="${escHtml(item.title)}" class="w-full h-32 object-cover rounded-xl">`:''}
+        <div>
+          <h3 class="font-semibold text-white" style="font-size:var(--text-base)">${escHtml(item.title)}</h3>
+          ${item.subtitle?`<p class="text-indigo-400 mt-0.5" style="font-size:var(--text-xs)">${escHtml(item.subtitle)}</p>`:''}
+        </div>
+        ${item.description?`<p class="text-gray-400 leading-relaxed" style="font-size:var(--text-sm)">${escHtml(item.description)}</p>`:''}
+        ${tags?`<div class="flex flex-wrap gap-1.5">${tags}</div>`:''}
+        ${link}
+      </div>`;
+  }).join('');
+  return `
+    <section id="sec-${sec.id}" class="scroll-mt">
+      <div class="section-header">
+        <p class="section-eyebrow text-indigo-400">${icon} ${escHtml(sec.type)}</p>
+        <h2 class="section-title">${escHtml(sec.title)}</h2>
+        ${sec.subtitle?`<p class="section-sub text-gray-400">${escHtml(sec.subtitle)}</p>`:''}
+      </div>
+      <div class="cards-grid">${cards||`<p class="text-gray-500 text-center py-10" style="grid-column:1/-1">No items yet.</p>`}</div>
+    </section>`;
+}
+
+async function init() {
+  try {
+    const { settings: s, sections } = await api('/public/site');
+    document.title = `${s.hero_name||'Portfolio'} · Developer Portfolio`;
+    document.getElementById('nav-name').innerHTML = `${escHtml(s.hero_name||'portfolio')}<span class="text-indigo-400">.</span>`;
+    document.getElementById('hero-name').textContent    = s.hero_name||'Your Name';
+    document.getElementById('hero-tagline').textContent = s.hero_tagline||'';
+    document.getElementById('hero-bio').textContent     = s.hero_bio||'';
+    if (s.hero_photo_url) {
+      document.getElementById('hero-photo').src = `http://localhost:4000${s.hero_photo_url}`;
+      document.getElementById('hero-photo-wrap').classList.remove('hidden');
+    }
+    const socials = [];
+    const btnBase = `px-4 py-2 rounded-xl transition-all" style="font-size:var(--text-sm)`;
+    if (s.social_github)   socials.push(`<a href="${escHtml(s.social_github)}" target="_blank" class="bg-gray-900 border border-gray-700 hover:border-gray-500 text-gray-300 hover:text-white ${btnBase}">GitHub</a>`);
+    if (s.social_linkedin) socials.push(`<a href="${escHtml(s.social_linkedin)}" target="_blank" class="bg-gray-900 border border-gray-700 hover:border-gray-500 text-gray-300 hover:text-white ${btnBase}">LinkedIn</a>`);
+    if (s.social_twitter)  socials.push(`<a href="${escHtml(s.social_twitter)}" target="_blank" class="bg-gray-900 border border-gray-700 hover:border-gray-500 text-gray-300 hover:text-white ${btnBase}">Twitter</a>`);
+    if (s.social_website)  socials.push(`<a href="${escHtml(s.social_website)}" target="_blank" class="bg-indigo-600 hover:bg-indigo-500 text-white font-medium ${btnBase}">Website →</a>`);
+    if (s.resume_url)      socials.push(`<a href="${escHtml(s.resume_url)}" target="_blank" class="border border-indigo-500/50 text-indigo-400 hover:bg-indigo-500/10 ${btnBase}">Resume</a>`);
+    document.getElementById('hero-socials').innerHTML = socials.join('');
+
+    const adminHref  = '/admin/login.html';
+    const adminLabel = 'Admin';
+    const secLinks = sections.map(sec =>
+      `<a href="#sec-${sec.id}" class="text-gray-400 hover:text-white transition-colors" style="font-size:var(--text-sm)">${escHtml(sec.title)}</a>`
+    ).join('');
+    document.getElementById('nav-links').innerHTML = secLinks +
+      `<a href="${adminHref}" class="px-3 py-1.5 rounded-lg border border-gray-700 hover:border-indigo-500 text-gray-400 hover:text-white transition-all" style="font-size:var(--text-sm)">${adminLabel}</a>`;
+    document.getElementById('mobile-links').innerHTML = [
+      ...sections.map(s=>`<a href="#sec-${s.id}">${escHtml(s.title)}</a>`),
+      `<a href="${adminHref}" style="color:#818cf8">${adminLabel}</a>`
+    ].join('');
+
+    document.getElementById('sections-container').innerHTML = sections.map(sec => {
+      if (sec.type==='projects') return renderProjects(sec);
+      if (sec.type==='contact')  return renderContact(sec);
+      return renderCards(sec);
+    }).join('');
+  } catch(e) {
+    console.error(e);
+    document.getElementById('hero-name').textContent = 'Portfolio';
+    document.getElementById('hero-bio').textContent  = 'Could not connect to backend. Is Docker running?';
+  }
+}
+init();
+initChatbot();
+</script>
+</body>
+</html>

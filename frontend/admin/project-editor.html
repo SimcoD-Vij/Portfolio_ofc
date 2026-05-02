@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Project Editor · Admin</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="/css/main.css">
+</head>
+<body class="bg-gray-950 text-white min-h-screen font-sans">
+
+<div class="admin-main">
+  <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
+    <div>
+      <a href="/admin/dashboard.html" class="text-gray-400 hover:text-white text-sm transition-colors">← Admin Panel</a>
+      <h1 id="page-title" class="text-2xl font-bold mt-1">New project</h1>
+    </div>
+    <div class="flex gap-2 flex-wrap">
+      <button onclick="save('draft')" class="px-4 py-2 border border-gray-700 hover:border-gray-500 text-gray-300 rounded-xl text-sm transition-all">Save draft</button>
+      <button onclick="save('published')" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-medium transition-all">Save & Publish</button>
+    </div>
+  </div>
+
+  <div class="max-w-3xl space-y-6">
+
+    <!-- Project details -->
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5">
+      <h2 class="text-xs font-medium text-gray-400 uppercase tracking-wider mb-4">Project details</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="col-span-full">
+          <label class="label">Title *</label>
+          <input id="f-title" type="text" oninput="autoSlug()" placeholder="e.g. AI Image Classifier" class="field">
+        </div>
+        <div>
+          <label class="label">Domain *</label>
+          <select id="f-domain" onchange="onDomainChange()" class="field">
+            <option value="">Select…</option>
+            <option>AI</option><option>Web</option><option>IoT</option>
+            <option>Electronics</option><option>Mobile</option><option>DevOps</option><option>Other</option>
+          </select>
+          <input id="f-domain-custom" type="text" placeholder="Custom domain name" class="field mt-2 hidden">
+        </div>
+        <div>
+          <label class="label">URL Slug</label>
+          <input id="f-slug" type="text" class="field font-mono text-xs text-gray-400" placeholder="auto-generated">
+        </div>
+        <div class="col-span-full">
+          <label class="label">Short description</label>
+          <textarea id="f-desc" rows="2" class="field resize-none" placeholder="One sentence about what this project does."></textarea>
+        </div>
+        <div>
+          <label class="label">Demo URL</label>
+          <input id="f-demo" type="url" class="field" placeholder="https://…">
+        </div>
+        <div>
+          <label class="label">GitHub URL</label>
+          <input id="f-github" type="url" class="field" placeholder="https://github.com/…">
+        </div>
+        <div class="col-span-full">
+          <label class="label">Tech stack — press Enter or comma to add</label>
+          <div id="tech-tags" class="flex flex-wrap gap-2 mb-2 min-h-[24px]"></div>
+          <input id="f-tech" type="text" placeholder="e.g. Python, React, Docker…" onkeydown="addTag(event)" class="field">
+          <p class="text-xs text-gray-500 mt-1">Press Enter or , after each technology</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Blog / case study -->
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5">
+      <h2 class="text-xs font-medium text-gray-400 uppercase tracking-wider mb-1">Case study / Blog</h2>
+      <p class="text-xs text-gray-500 mb-5">Published on your blog site. Leave blank to skip a section.</p>
+      <div id="blog-fields" class="space-y-4"></div>
+    </div>
+
+    <!-- Custom blog sections -->
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl p-5">
+      <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+        <div>
+          <h2 class="text-xs font-medium text-gray-400 uppercase tracking-wider">Extra sections</h2>
+          <p class="text-xs text-gray-500 mt-0.5">Custom sections appended to this project's blog post</p>
+        </div>
+        <button onclick="addBlogSection()" class="px-3 py-1.5 border border-indigo-500/50 text-indigo-400 hover:bg-indigo-500/10 rounded-xl text-xs transition-all whitespace-nowrap">+ Add section</button>
+      </div>
+      <div id="custom-sections" class="space-y-4"></div>
+      <p id="no-secs" class="text-xs text-gray-600 text-center py-3">No extra sections yet.</p>
+    </div>
+
+    <!-- Bottom save buttons -->
+    <div class="flex gap-2 justify-end pb-8 flex-wrap">
+      <button onclick="save('draft')" class="px-4 py-2 border border-gray-700 hover:border-gray-500 text-gray-300 rounded-xl text-sm transition-all">Save draft</button>
+      <button onclick="save('published')" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-medium transition-all">Save & Publish</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/api.js?v=3"></script>
+<script src="/js/admin-shell.js?v=3"></script>
+<script>
+buildAdminShell('newproject');
+
+let projectId=null, blogId=null, techStack=[], blogSections=[];
+
+const BLOG_FIELDS_DEF = [
+  {key:'problem',    label:'🔍 Problem',          ph:'What problem were you solving?'},
+  {key:'approach',   label:'🎯 Approach',          ph:'How did you approach it?'},
+  {key:'tech_detail',label:'🛠 Tech Stack Detail',  ph:'Deep dive into tech choices.'},
+  {key:'challenges', label:'⚡ Challenges',         ph:'What was hard? What broke?'},
+  {key:'mistakes',   label:'🔧 Mistakes & Fixes',   ph:'What went wrong and how did you fix it?'},
+  {key:'result',     label:'✅ Final Result',       ph:'Outcomes, metrics, numbers.'},
+  {key:'learnings',  label:'💡 Key Learnings',      ph:'What would you do differently?'},
+];
+
+function renderBlogFields(data={}) {
+  document.getElementById('blog-fields').innerHTML = BLOG_FIELDS_DEF.map(f => `
+    <div>
+      <label class="label">${f.label}</label>
+      <textarea id="bf-${f.key}" rows="4" placeholder="${f.ph}" class="field resize-y">${escHtml(data[f.key]||'')}</textarea>
+    </div>`).join('');
+}
+
+function autoSlug() {
+  if (projectId) return;
+  document.getElementById('f-slug').value = document.getElementById('f-title').value
+    .toLowerCase().replace(/[^a-z0-9\s]/g,'').trim().replace(/\s+/g,'-');
+}
+
+function onDomainChange() {
+  document.getElementById('f-domain-custom').classList.toggle('hidden', document.getElementById('f-domain').value !== 'Other');
+}
+
+function addTag(e) {
+  if (e.key !== 'Enter' && e.key !== ',') return;
+  e.preventDefault();
+  const inp = document.getElementById('f-tech'), v = inp.value.replace(',','').trim();
+  if (v && !techStack.includes(v)) { techStack.push(v); renderTags(); }
+  inp.value = '';
+}
+function removeTag(t) { techStack = techStack.filter(x=>x!==t); renderTags(); }
+function renderTags() {
+  document.getElementById('tech-tags').innerHTML = techStack.map(t =>
+    `<span class="flex items-center gap-1 bg-gray-800 border border-gray-700 text-gray-300 text-xs px-2.5 py-1 rounded-full">
+      ${escHtml(t)}<button onclick="removeTag('${escHtml(t)}')" class="text-gray-500 hover:text-red-400 ml-0.5 transition-colors text-base leading-none">×</button>
+    </span>`).join('');
+}
+
+function addBlogSection(data=null) {
+  const s = { tempId:Date.now(), id:data?.id||null, label:data?.label||'', content:data?.content||'', position:data?.position||blogSections.length, isNew:!data?.id };
+  blogSections.push(s);
+  renderBlogSections();
+}
+function removeBlogSection(tid) { blogSections = blogSections.filter(s=>s.tempId!==tid); renderBlogSections(); }
+function updateBlogSection(tid,field,val) { const s=blogSections.find(s=>s.tempId===tid); if(s) s[field]=val; }
+function renderBlogSections() {
+  const c = document.getElementById('custom-sections'), n = document.getElementById('no-secs');
+  if (!blogSections.length) { c.innerHTML=''; n.classList.remove('hidden'); return; }
+  n.classList.add('hidden');
+  c.innerHTML = blogSections.map(s => `
+    <div class="bg-gray-800 border border-gray-700 rounded-xl p-4 space-y-3">
+      <div class="flex gap-3">
+        <input type="text" value="${escHtml(s.label)}" placeholder="Section title (e.g. Architecture Diagram)"
+          oninput="updateBlogSection(${s.tempId},'label',this.value)"
+          class="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+        <button onclick="removeBlogSection(${s.tempId})" class="text-gray-500 hover:text-red-400 text-xl px-1 transition-colors leading-none flex-shrink-0">×</button>
+      </div>
+      <textarea rows="4" placeholder="Content…" oninput="updateBlogSection(${s.tempId},'content',this.value)"
+        class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white resize-y focus:outline-none focus:border-indigo-500 placeholder-gray-600">${escHtml(s.content)}</textarea>
+    </div>`).join('');
+}
+
+async function save(forceStatus) {
+  const title = document.getElementById('f-title').value.trim();
+  const domainSel = document.getElementById('f-domain').value;
+  const domain = domainSel==='Other'
+    ? document.getElementById('f-domain-custom').value.trim()
+    : domainSel;
+  if (!title||!domain) { toast('Title and domain are required','error'); return; }
+
+  const projData = { title, domain,
+    short_desc: document.getElementById('f-desc').value.trim(),
+    tech_stack: techStack,
+    demo_link: document.getElementById('f-demo').value.trim(),
+    github_link: document.getElementById('f-github').value.trim() };
+  const blogData = {};
+  BLOG_FIELDS_DEF.forEach(f => { blogData[f.key]=document.getElementById(`bf-${f.key}`).value.trim(); });
+
+  try {
+    let pid = projectId;
+    if (!pid) {
+      const r = await api('/admin/projects',{method:'POST',body:JSON.stringify(projData)});
+      pid = r.id; projectId = pid;
+      const full = await api(`/admin/projects/${pid}`); blogId = full.blog?.id;
+      history.replaceState({},'',`?id=${pid}`);
+    } else {
+      await api(`/admin/projects/${pid}`,{method:'PUT',body:JSON.stringify(projData)});
+    }
+
+    if (blogId) await api(`/admin/blog/${blogId}`,{method:'PUT',body:JSON.stringify(blogData)});
+
+    // Set status
+    const cur = await api(`/admin/projects/${pid}`);
+    if (cur.status !== forceStatus) await api(`/admin/projects/${pid}/publish`,{method:'PUT'});
+
+    // Blog sections
+    for (const s of blogSections) {
+      if (!s.label.trim()) continue;
+      if (s.isNew) {
+        const r = await api('/admin/blog-sections',{method:'POST',body:JSON.stringify({blog_id:blogId,label:s.label,content:s.content,position:s.position})});
+        s.id=r.id; s.isNew=false;
+      } else {
+        await api(`/admin/blog-sections/${s.id}`,{method:'PUT',body:JSON.stringify({label:s.label,content:s.content,position:s.position})});
+      }
+    }
+
+    toast(`${forceStatus==='published'?'Published ✓':'Saved as draft ✓'}`);
+    document.getElementById('page-title').textContent = 'Edit project';
+  } catch(e) { toast(`Save failed: ${e.message}`,'error'); }
+}
+
+async function loadProject(id) {
+  const p = await api(`/admin/projects/${id}`);
+  projectId=p.id; blogId=p.blog?.id;
+  techStack = Array.isArray(p.tech_stack)?p.tech_stack:[];
+  document.getElementById('f-title').value  = p.title||'';
+  document.getElementById('f-slug').value   = p.slug||'';
+  document.getElementById('f-desc').value   = p.short_desc||'';
+  document.getElementById('f-demo').value   = p.demo_link||'';
+  document.getElementById('f-github').value = p.github_link||'';
+  const known = ['AI','Web','IoT','Electronics','Mobile','DevOps'];
+  if (known.includes(p.domain)) {
+    document.getElementById('f-domain').value = p.domain;
+  } else {
+    document.getElementById('f-domain').value = 'Other';
+    document.getElementById('f-domain-custom').value = p.domain;
+    document.getElementById('f-domain-custom').classList.remove('hidden');
+  }
+  renderTags();
+  renderBlogFields(p.blog||{});
+  document.getElementById('page-title').textContent = 'Edit project';
+  p.blog?.sections?.forEach(s => addBlogSection(s));
+}
+
+async function loadDomains() {
+  const sel = document.getElementById('f-domain');
+  try {
+    const domains = await api('/admin/domains');
+    const curVal = sel.value;
+    sel.innerHTML = '<option value="">Select…</option>' +
+      domains.map(d => `<option value="${escHtml(d.name)}">${escHtml(d.name)}</option>`).join('') +
+      '<option value="Other">Other (Custom)</option>';
+    if (curVal) sel.value = curVal;
+  } catch(e) { console.error("Failed to load domains", e); }
+}
+
+async function init() {
+  await requireAuth();
+  await loadDomains();
+  renderBlogFields();
+  renderBlogSections();
+  const id = urlParam('id');
+  if (id) await loadProject(id);
+}
+
+init();
+</script>
+</body>
+</html>
